@@ -20,7 +20,7 @@ const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) a
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
 const PINS = "jun:10.0:0.5,j1:18.0:1:5.3,mae:10.2:6.8.0,tsugi:4.0:2.0.3,futei:2:1.0.2,teiji:0:2.0.1,yobi:5.0.1:11.7.9,taiko:0:2.1.0;j1:4.0:2:5.7,seiji:0.0:9.1,tsugi:5.1:3.1.4,nagasa:2:3.0.2,j3:10.20:1:6.9.0,taiko:2:3.2.1,kisetsu:1:2.3.0,futei:0:2.0.3;j1:18.0:2:3.5,jun:11.1:10.6,tsugi:4.2:0.3.2,j2:15.30:2:5.2.1,yobi:4.0.0:10.8.2,hajime:2:1.0.2,futei:0:2.1.3,kisetsu:1:2.0.1"; // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方は足すだけでも変わる）
-const PINQ = "b84f0186c86ba8ea"; // 過去の日の問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
+const PINQ = "2a08e25568d8340e"; // 過去の日の問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 十二支の刻の表（ゲームとは別に書いた表。data.js の答えがこれと合うかを見る）
 // 出典：国立天文台 暦計算室「暦Wiki/時刻/定時法と不定時法」（子の刻は23時〜1時、丑の刻は1時〜3時…と十二支を順番に。2026-12-07 に読んだ）
@@ -45,7 +45,8 @@ const ansOf = (id, q) => {
   return { a: TERMS[id === "jun" ? (i + 1) % 12 : (i + 11) % 12], x };
 };
 // まぎらわしい相手（むずかしいは必ず選び肢に入る）。境目の近くの時刻はとなりの刻、呼び名は午前と午後を取りちがえた刻
-const nearOf = (h, mi) => { const t = h * 60 + mi; return mi >= 30 ? kokuOf((h + 1) % 24, 30) : kokuOf((h + 23) % 24, 30); };
+// いちばん近い境目（奇数の時ちょうど）を表とは別に求め、その反対側の刻を返す（CodeRabbit #1：10時10分は巳の刻で、となりは午の刻）
+const nearOf = (h, mi) => (h % 2 ? kokuOf((h + 23) % 24, 30) : kokuOf((h + 1) % 24, 30));
 // 決まりの問題の答え（tsugi は問いの呼び名の次）
 const FACT = { nagasa: "2時間", tsugi: null, futei: "明六つから暮六つを6等分", kisetsu: "長い", teiji: "定時法", meiji: "明治6年（1873）", taiko: "時刻を知らせる太鼓の数", hajime: "明六つ" };
 const GKEYS = ["k0", "k1", "k2", "k3", "k4", "k5"];
@@ -70,7 +71,7 @@ const SRC_RE = /^https:\/\/(eco\.mtk\.nao\.ac\.jp\/koyomi\/wiki\/BBFEB9EF2FC4EAB
           if (k.id === "j1" && (e.mi !== 0 || e.h % 2)) why.push("ちょうどの問題が偶数の時ちょうどでない");
           if (k.id === "j2" && e.mi !== 30) why.push("○時半の問題でない");
           if (k.id === "j3" && ![10, 20, 40, 50].includes(e.mi)) why.push("境目の近くでない");
-          if (k.id === "j3" && !P.opts.includes(nearOf(e.h, e.mi))) why.push("むずかしいのに、となりの刻が無い");
+          if (k.id === "j3" && (nearOf(e.h, e.mi) === P.ans || !P.opts.includes(nearOf(e.h, e.mi)))) why.push("むずかしいのに、境目の向こうのとなりの刻が無い");
           if (k.id === "yobi" && !P.opts.includes(TERMS[(TERMS.indexOf(P.ans) + 6) % 12])) why.push("むずかしいのに、午前と午後を取りちがえた刻が無い");
         }
         if (P.q.includes(P.ans)) why.push("問いに答えの言葉が出ている");
