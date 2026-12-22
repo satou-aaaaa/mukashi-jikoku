@@ -19,8 +19,8 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: 
 const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) await q.click("#howto-ok"); if (await q.evaluate(() => !!(window.Core && Core.coach && Core.coach.active()))) { await q.evaluate(() => { Core.coach.leave(); scrollTo(0, 0); }); await q.waitForTimeout(100); } }; // はじめての練習の吹き出しをやめてホームへ（sync-template の migrateFirstQa が足した）
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
-const PINS = "jun:10.0:0.5,j1:18.0:1:5.3,mae:10.2:6.8.0,tsugi:4.0:2.0.3,futei:2:1.0.2,teiji:0:2.0.1,yobi:5.0.1:11.7.9,taiko:0:2.1.0;j1:4.0:2:5.7,seiji:0.0:9.1,tsugi:5.1:3.1.4,nagasa:2:3.0.2,j3:10.20:1:6.9.0,taiko:2:3.2.1,kisetsu:1:2.3.0,futei:0:2.0.3;j1:18.0:2:3.5,jun:11.1:10.6,tsugi:4.2:0.3.2,j2:15.30:2:5.2.1,yobi:4.0.0:10.8.2,hajime:2:1.0.2,futei:0:2.1.3,kisetsu:1:2.0.1"; // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方は足すだけでも変わる）
-const PINQ = "2a08e25568d8340e"; // 過去の日の問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
+const PINS = "jun:10.0:0.5,j1:18.0:1:5.3,mae:10.2:6.8.0,tsugi:4.0:2.0.3,futei:2:1.0.2,teiji:0:2.0.1,yobi:5.0.1:11.7.9,taiko:0:2.1.0;j1:4.0:2:5.7,seiji:0.0:9.1,tsugi:5.1:3.1.4,nagasa:2:3.0.2,j3:10.20:1:6.9.0,taiko:2:3.2.1,kisetsu:1:2.3.0,futei:0:2.0.3;jun:7.0:1.10,seiji:0.0:11.2,mae:9.0:10.6.0,nagasa:1:1.0.2,teiji:0:2.1.0,kisetsu:1:2.1.3,futei:2:1.0.3,hajime:1:1.3.0"; // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方は足すだけでも変わる）
+const PINQ = "0a12ad2b9c27d645"; // 過去の日の問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 十二支の刻の表（ゲームとは別に書いた表。data.js の答えがこれと合うかを見る）
 // 出典：国立天文台 暦計算室「暦Wiki/時刻/定時法と不定時法」（子の刻は23時〜1時、丑の刻は1時〜3時…と十二支を順番に。2026-12-07 に読んだ）
@@ -120,12 +120,25 @@ const SRC_RE = /^https:\/\/(eco\.mtk\.nao\.ac\.jp\/koyomi\/wiki\/BBFEB9EF2FC4EAB
   check("2か月のうちに15種類が全部出る・前の日と同じ組の日が少ない", cover.size === 15 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-12-09 に作ったもの）
   // 1問目だけでなく、いくつかの日の5問と上級3問の全部（種類と言い方・選び肢の印）を見る（種類や言い方を足すと、全部の日の問題が変わるため。shigaisen-yomi #1 の CodeRabbit）
-  const snap = ["2026-12-07", "2026-12-08", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
-  check("過去の日（2026-12-07・12-08・2027-01-01）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+  const snap = ["2026-12-07", "2026-12-08", "2026-12-25"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
+  check("過去の日（2026-12-07・12-08・2026-12-25）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
   // 表に出る問題文・選び肢の並び・答え・2段目も見る（言い回しだけを直しても印が変わらないため。CodeRabbit uruu-yomi #1・shoku-yomi #1）
-  const shown = ["2026-12-07", "2026-12-08", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return [P.q, P.opts.join("/"), P.ans, P.grp || ""].join("|"); }).join("\n")).join("\n");
+  const shown = ["2026-12-07", "2026-12-08", "2026-12-25"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return [P.q, P.opts.join("/"), P.ans, P.grp || ""].join("|"); }).join("\n")).join("\n");
   const pinq = createHash("sha256").update(shown).digest("hex").slice(0, 16);
   check("過去の日の5問と上級3問の問題文・選び肢の並び・答え・2段目が作ったときのまま", pinq === PINQ, pinq);
+  // 上級が前の日の上級と同じ種類にならない（2026-12-26 から。それまでの日は作ったときのまま。2026-12-22 に上級の38〜56%が前の日と同じ種類だったのを直した）
+  {
+    const FROM = Date.parse("2026-12-26"); let rep = 0, tot = 0, prevK = null; const bad2 = [], seen = new Set();
+    for (let i = -1; i < 365 * 3; i++) {
+      const d = new Date(FROM + i * 864e5).toISOString().slice(0, 10), hk = G.hardTags(d).map((t) => t.split("|")[0]), dk = G.dailyTags(d)[4].split("|")[0];
+      if (hk.length !== 3 || new Set(hk).size !== 3 || hk.includes(dk)) bad2.push(d);
+      if (i >= 0 && prevK) for (const k of hk) { tot++; if (prevK.includes(k)) rep++; }
+      if (i >= 0 && i < 60) { hk.forEach((k) => seen.add(k)); seen.add(dk); }
+      prevK = hk;
+    }
+    check("上級は前の日の上級と同じ種類が15%以下（今日のむずかしいとも別）", rep / tot <= 0.15 && bad2.length === 0, `${(100 * rep / tot).toFixed(1)}%・${bad2.slice(0, 3).join(",")}`);
+    check("上級を変えても、2か月のうちにむずかしい種類が全部出る", G.kindsOf(2).every((k) => seen.has(k)), [...seen].join());
+  }
 }
 
 // ---- 2. ファイルの中身 ----
